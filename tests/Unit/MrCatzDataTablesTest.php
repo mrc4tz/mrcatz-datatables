@@ -290,6 +290,53 @@ class MrCatzDataTablesTest extends TestCase
         $this->assertEquals(2, substr_count($result3, '>Co<'));
     }
 
+    public function test_search_word_many_terms_stays_linear(): void
+    {
+        $dt = $this->createTable();
+        $text = str_repeat('Start Mrcatz End ', 10);
+
+        // Terms made of letters found in our own markup used to re-match it
+        // and grow the output exponentially.
+        $dt->setSearch(implode(' ', range('a', 'z')));
+        $result = $dt->setSearchWord($text);
+
+        $this->assertLessThan(300 * strlen($text), strlen($result));
+        $this->assertSame(trim($text), strip_tags($result));
+    }
+
+    public function test_search_word_matching_markup_tokens(): void
+    {
+        $dt = $this->createTable();
+        $dt->setSearch('mrcatz span HL class');
+
+        $result = $dt->setSearchWord('mrcatz text');
+        $this->assertSame(1, substr_count($result, '<span'));
+        $this->assertSame('mrcatz text', strip_tags($result));
+    }
+
+    public function test_search_word_merges_overlaps_and_duplicates(): void
+    {
+        $dt = $this->createTable();
+        $dt->setSearch('abc BC bcd abc');
+
+        $result = $dt->setSearchWord('xabcdx');
+        $this->assertSame(1, substr_count($result, '<span'));
+        $this->assertStringContainsString('>abcd<', $result);
+    }
+
+    public function test_search_word_does_not_break_entities(): void
+    {
+        $dt = $this->createTable();
+
+        $dt->setSearch('amp');
+        $this->assertSame('Tom &amp; Jerry', $dt->setSearchWord('Tom & Jerry'));
+
+        $dt->setSearch('& é');
+        $result = $dt->setSearchWord('Café & Bar');
+        $this->assertStringContainsString('>é<', $result);
+        $this->assertStringContainsString('>&amp;<', $result);
+    }
+
     public function test_fluent_chaining(): void
     {
         $dt = $this->createTable();

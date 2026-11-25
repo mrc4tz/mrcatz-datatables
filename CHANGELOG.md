@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.29.33] - 2026-11-25
+
+### Security
+- **Denial of service through search highlighting.** `MrCatzDataTables::setSearchWord()` ran one replacement pass per search word over the previous pass's output, so later words also matched the internal `MRCATZ_HL_START` / `MRCATZ_HL_END` markers. Output grew exponentially with the number of words: a dozen single letters (reachable with a plain `GET ?search=` on any public table) kept a CPU core busy for over a minute or exhausted memory. Each word is now matched independently against the original text and overlapping matches are merged, so the cost is linear.
+
+### Fixed
+- Searching for text such as `amp` or `quot` no longer breaks HTML entities in highlighted cells; highlighting now matches the raw text and escapes each segment afterwards.
+
 ## [1.29.32] - 2026-08-21
 
 ### Fixed

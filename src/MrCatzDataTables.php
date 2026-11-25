@@ -1407,32 +1407,23 @@ class MrCatzDataTables
         $words = $words ?? '';
         if ($words === '') return '';
 
-        $escaped = e($words);
+        $terms = preg_split('/\s+/u', (string) ($this->search ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $terms = array_intersect_key($terms, array_unique(array_map('mb_strtolower', $terms)));
 
-        // Markers — non-printable bytes that won't ever appear in user content,
-        // and don't match any reasonable search keyword pattern.
-        $startMarker = "\x00\x01MRCATZ_HL_START\x02\x00";
-        $endMarker   = "\x00\x01MRCATZ_HL_END\x02\x00";
-
-        $result = $escaped;
-        $searchTerms = preg_split('/\s+/u', e($this->search ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-
-        foreach ($searchTerms as $search) {
-            $search = trim($search);
-            if ($search === '') continue;
-
-            // Case-insensitive Unicode-aware match. Use preg_replace_callback so
-            // we can echo back the ACTUAL matched substring (preserving its case)
-            // instead of replacing it with a transformed version of the needle.
-            $pattern = '/' . preg_quote($search, '/') . '/iu';
-            $result = preg_replace_callback($pattern, function ($m) use ($startMarker, $endMarker) {
-                return $startMarker . $m[0] . $endMarker;
-            }, $result) ?? $result;
+        // Collect match ranges on the RAW text, one independent pass per term.
+        // Never feed one term's output into the next: matching against markup
+        // inserted by an earlier term grows the string exponentially.
+        $ranges = [];
+        foreach ($terms as $term) {
+            if (preg_match_all('/' . preg_quote($term, '/') . '/iu', $words, $matches, PREG_OFFSET_CAPTURE)) {
+                foreach ($matches[0] as [$text, $offset]) {
+                    $ranges[] = [$offset, $offset + strlen($text)];
+                }
+            }
         }
 
-        // Replace markers with the final HTML once (avoids double-wrapping if the
-        // same fragment matches multiple search terms).
-        //
+        if ($ranges === []) return trim(e($words));
+
         // We use INLINE styles instead of Tailwind utility classes because the
         // highlight markup is injected at runtime — Tailwind's content scanner
         // never sees these tokens in any blade file, so utility classes like
@@ -1454,13 +1445,29 @@ class MrCatzDataTables
             'font-weight:600;',
         ]);
 
-        $outputWords = str_replace(
-            [$startMarker, $endMarker],
-            ['<span class="mrcatz-search-highlight" style="' . $style . '">', '</span>'],
-            $result
-        );
+        // Merge overlapping ranges (adjacent ones stay separate) so no character
+        // is wrapped twice, then escape every segment on its own.
+        usort($ranges, fn($a, $b) => $a[0] <=> $b[0] ?: $b[1] <=> $a[1]);
+        $merged = [];
+        foreach ($ranges as [$start, $end]) {
+            $last = count($merged) - 1;
+            if ($last >= 0 && $start < $merged[$last][1]) {
+                $merged[$last][1] = max($merged[$last][1], $end);
+            } else {
+                $merged[] = [$start, $end];
+            }
+        }
 
-        return trim($outputWords);
+        $open = '<span class="mrcatz-search-highlight" style="' . $style . '">';
+        $output = '';
+        $cursor = 0;
+        foreach ($merged as [$start, $end]) {
+            $output .= e(substr($words, $cursor, $start - $cursor))
+                . $open . e(substr($words, $start, $end - $start)) . '</span>';
+            $cursor = $end;
+        }
+
+        return trim($output . e(substr($words, $cursor)));
     }
 
     // Bulk & Expand
