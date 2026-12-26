@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.29.34] - 2026-12-27
+
+### Security
+- **Formula injection in Excel and CSV exports.** Database values starting with `=` (and `+`, `-`, `@` in CSV) were written as live formulas, evaluated on the server by PhpSpreadsheet and again by whoever opened the file. `HasExport::exportData()` now neutralizes them with a leading apostrophe through the new `mrcatz_escape_formula()` helper. Plain numbers are untouched, and formulas added deliberately in `beforeExport()` still work. Published export views and `App\Exports\DatatableExport` are covered without re-publishing.
+- **Editor image upload trusted the client's file extension.** With `editor_image.mode = upload`, an authenticated user could store a valid image named `x.html` and have it served as HTML. The extension is now derived from the file content, only raster image types are accepted, and `path` rejects `..` segments.
+- Refreshed `composer.lock` used for package development; the previous one resolved to dependency versions with published advisories. Version constraints are unchanged, so applications must run `composer update` to receive patched Laravel, Livewire, Symfony, dompdf and PhpSpreadsheet releases.
+
 ## [1.29.33] - 2026-11-25
 
 ### Security

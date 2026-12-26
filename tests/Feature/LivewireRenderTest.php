@@ -303,7 +303,7 @@ class LivewireRenderTest extends TestCase
     public function test_set_filter_data_stores_column_and_key_overrides(): void
     {
         $component = Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterData', 'category', [['code' => 'ELE', 'label' => 'Electronics']],
+            ->call('setFilterData', id: 'category', data: [['code' => 'ELE', 'label' => 'Electronics']],
                 value: 'code', option: 'label', key: 'name', condition: 'LIKE');
 
         $this->assertSame('code', $component->get('filterValueColOverrides')['category']);
@@ -318,7 +318,7 @@ class LivewireRenderTest extends TestCase
         // at a different DB column ('name'). The resulting query must use the new key.
         $component = Livewire::test(ProductTableWithOverrideFilterComponent::class)
             ->call('change', 'category', 'electronics')
-            ->call('setFilterData', 'category', [['id' => 'Laptop Pro', 'name' => 'Laptop Pro']],
+            ->call('setFilterData', id: 'category', data: [['id' => 'Laptop Pro', 'name' => 'Laptop Pro']],
                 key: 'name', condition: '=')
             // Re-apply change so activeFilters.value matches the new key's domain
             ->call('change', 'category', 'Laptop Pro');
@@ -344,7 +344,7 @@ class LivewireRenderTest extends TestCase
         ]);
 
         Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterData', 'category', [['id' => 'elec', 'name' => 'Elec']],
+            ->call('setFilterData', id: 'category', data: [['id' => 'elec', 'name' => 'Elec']],
                 callback: 'altCategoryCallback')
             ->call('change', 'category', 'elec')
             ->assertSee('Gadget');
@@ -362,8 +362,8 @@ class LivewireRenderTest extends TestCase
         ]);
 
         Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterData', 'category_multi',
-                [['id' => 'elec', 'name' => 'Elec']],
+            ->call('setFilterData', id: 'category_multi',
+                data: [['id' => 'elec', 'name' => 'Elec']],
                 callback: 'altCheckCategoryCallback')
             ->call('applyCheck', 'category_multi', ['elec'], null)
             ->assertSee('Elec Thing');
@@ -375,7 +375,7 @@ class LivewireRenderTest extends TestCase
         $this->expectExceptionMessage('does not exist on the component');
 
         Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterData', 'category', [['id' => 'x', 'name' => 'x']],
+            ->call('setFilterData', id: 'category', data: [['id' => 'x', 'name' => 'x']],
                 callback: 'nonExistentMethod')
             ->call('change', 'category', 'x');
     }
@@ -383,7 +383,7 @@ class LivewireRenderTest extends TestCase
     public function test_set_filter_date_bounds_stores_overrides(): void
     {
         $component = Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterDateBounds', 'created_on', min: '2024-01-01', max: '2024-12-31', condition: '=');
+            ->call('setFilterDateBounds', id: 'created_on', min: '2024-01-01', max: '2024-12-31', condition: '=');
 
         $this->assertSame('2024-01-01', $component->get('filterMinDateOverrides')['created_on']);
         $this->assertSame('2024-12-31', $component->get('filterMaxDateOverrides')['created_on']);
@@ -393,7 +393,7 @@ class LivewireRenderTest extends TestCase
     public function test_set_filter_date_bounds_patches_data_filters_on_render(): void
     {
         $component = Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterDateBounds', 'created_on', min: '2024-01-01', max: '2024-12-31');
+            ->call('setFilterDateBounds', id: 'created_on', min: '2024-01-01', max: '2024-12-31');
 
         $dataFilters = $component->get('dataFilters');
         $found = collect($dataFilters)->firstWhere('id', 'created_on');
@@ -407,7 +407,7 @@ class LivewireRenderTest extends TestCase
         $this->expectExceptionMessage("filter [category] is of type [select]");
 
         Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterDateBounds', 'category', min: '2024-01-01');
+            ->call('setFilterDateBounds', id: 'category', min: '2024-01-01');
     }
 
     public function test_set_filter_date_bounds_throws_on_unknown_filter(): void
@@ -416,13 +416,13 @@ class LivewireRenderTest extends TestCase
         $this->expectExceptionMessage('Filter with ID [ghost] not found');
 
         Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterDateBounds', 'ghost', min: '2024-01-01');
+            ->call('setFilterDateBounds', id: 'ghost', min: '2024-01-01');
     }
 
     public function test_clear_filter_override_removes_specific_keys(): void
     {
         $component = Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterData', 'category', [['id' => 'x', 'name' => 'X']],
+            ->call('setFilterData', id: 'category', data: [['id' => 'x', 'name' => 'X']],
                 key: 'new_key', condition: 'LIKE')
             ->call('clearFilterOverride', 'category', ['key']);
 
@@ -440,8 +440,8 @@ class LivewireRenderTest extends TestCase
         // override active, symmetric with createCheckWithCallback()
         // rejecting ->allowExclude() at factory time.
         $component = Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterData', 'category_multi',
-                [['id' => 'elec', 'name' => 'Elec']],
+            ->call('setFilterData', id: 'category_multi',
+                data: [['id' => 'elec', 'name' => 'Elec']],
                 callback: 'altCheckCategoryCallback');
 
         $df = collect($component->get('dataFilters'))->firstWhere('id', 'category_multi');
@@ -494,7 +494,7 @@ class LivewireRenderTest extends TestCase
     public function test_clear_filter_override_removes_all_when_keys_null(): void
     {
         $component = Livewire::test(ProductTableWithOverrideFilterComponent::class)
-            ->call('setFilterData', 'category', [['id' => 'x', 'name' => 'X']],
+            ->call('setFilterData', id: 'category', data: [['id' => 'x', 'name' => 'X']],
                 key: 'new_key', condition: 'LIKE', value: 'id', option: 'name')
             ->call('clearFilterOverride', 'category');
 

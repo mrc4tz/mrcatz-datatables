@@ -343,3 +343,34 @@ if (!function_exists('mrcatz_form_icon')) {
         return mrcatz_icon($icon, $class);
     }
 }
+
+if (!function_exists('mrcatz_escape_formula')) {
+    /**
+     * Neutralize spreadsheet formula injection in an exported data cell.
+     *
+     * Database values are untrusted: text such as `=HYPERLINK(...)` would
+     * otherwise become a live formula, evaluated by PhpSpreadsheet while
+     * writing and by the spreadsheet app of whoever opens the file. Such text
+     * is prefixed with an apostrophe. Leading whitespace is ignored because
+     * the HTML reader trims it. Numbers ("-5", "+62812") are left untouched.
+     *
+     * In XLSX only "=" starts a formula (cells are typed); CSV is untyped, so
+     * the other triggers understood by spreadsheet apps are covered as well.
+     */
+    function mrcatz_escape_formula(mixed $value, string $format = 'xlsx'): mixed
+    {
+        if (!is_string($value)) {
+            return $value;
+        }
+
+        $trimmed = preg_replace('/^[\s\p{Z}\p{C}]+/u', '', $value) ?? ltrim($value);
+
+        if (strlen($trimmed) < 2 || is_numeric($trimmed)) {
+            return $value;
+        }
+
+        $triggers = $format === 'csv' ? '=+-@' : '=';
+
+        return str_contains($triggers, $trimmed[0]) ? "'" . $trimmed : $value;
+    }
+}

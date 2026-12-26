@@ -311,6 +311,15 @@ trait HasExport
             return null;
         }
 
+        // Escape before the hook, so formulas a developer adds on purpose in
+        // beforeExport() keep working while database values stay inert.
+        if ($format !== 'pdf') {
+            $exportData['rows'] = array_map(
+                fn(array $row) => array_map(fn($cell) => mrcatz_escape_formula($cell, $format), $row),
+                $exportData['rows']
+            );
+        }
+
         $processed = $this->beforeExport($exportData['headers'], $exportData['rows'], $format, $scope);
         $headers = $processed['headers'];
         $rows = $processed['rows'];

@@ -18,19 +18,22 @@ class EditorImageUploadController extends Controller
         $maxMB = round($maxSize / 1024, 1) . 'MB';
 
         $request->validate([
-            'image' => "required|image|max:{$maxSize}",
-            'path'  => 'nullable|string|max:255',
+            'image' => "required|image|mimes:jpg,jpeg,png,gif,bmp,webp,avif|max:{$maxSize}",
+            'path'  => ['nullable', 'string', 'max:255', 'regex:#^(?!.*\.\.)[\w\-./ ]+$#'],
         ], [
             'image.required' => mrcatz_lang('editor_upload_required'),
             'image.image'    => mrcatz_lang('editor_upload_not_image'),
+            'image.mimes'    => mrcatz_lang('editor_upload_not_image'),
             'image.max'      => mrcatz_lang('editor_upload_max', ['maxMB' => $maxMB]),
         ]);
 
         $disk = $config['disk'] ?? 'public';
-        $path = $request->input('path', $config['path'] ?? 'editor-images');
+        $path = $request->input('path') ?: ($config['path'] ?? 'editor-images');
 
         $file = $request->file('image');
-        $filename = Str::ulid() . '.' . $file->getClientOriginalExtension();
+        // Extension comes from the file content, never from the client's filename:
+        // an image named "x.html" must not be stored (and served) as HTML.
+        $filename = Str::ulid() . '.' . $file->extension();
         $storedPath = $file->storeAs($path . '/tmp', $filename, $disk);
 
         $url = Storage::disk($disk)->url($storedPath);
